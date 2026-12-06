@@ -23,10 +23,13 @@ class SaveAddress(Enum):
 
 
 class StackOperation(Enum):
-    push = 0x000
-    pop = 0x004
-    peek = 0x008
-    poke = 0x00C
+    push = 0x004
+    pop = 0x008
+
+
+class MemoryOperation(Enum):
+    peek = 0x004
+    poke = 0x008
 
 
 class ArithmeticOperation(Enum):
@@ -72,12 +75,20 @@ class Instruction(Enum):
     PEEK = auto()
     POKE = auto()
     JMP = auto()
-    GOSUB = auto()
+    CALL = auto()
+    CALLR = auto()
     CMP = auto()
+    JEQ = auto()
+    JNE = auto()
+    JGT = auto()
+    JGE = auto()
+    JLT = auto()
+    JLE = auto()
     ADD = auto()
     SUB = auto()
     MUL = auto()
     DIV = auto()
+    SIGN = auto()
     AND = auto()
     OR = auto()
     XOR = auto()
@@ -87,15 +98,24 @@ class Instruction(Enum):
 
 
 instruction_high = {
+    # Technically, some of these aren't the high nibble - but it's more to make it tidy than be perfect
     Instruction.NOP: 0x000,
+    Instruction.SWP: 0x001,
+    Instruction.SIGN: 0x00C,
     Instruction.PUSH: 0x000,
     Instruction.POP: 0x000,
-    Instruction.SWP: 0x010,
     Instruction.PEEK: 0x100,
     Instruction.POKE: 0x100,
     Instruction.JMP: 0x200,
-    Instruction.GOSUB: 0x200,
+    Instruction.CALL: 0x200,
+    Instruction.CALLR: 0x200,
     Instruction.CMP: 0x220,
+    Instruction.JEQ: 0x220,
+    Instruction.JNE: 0x220,
+    Instruction.JGT: 0x220,
+    Instruction.JGE: 0x220,
+    Instruction.JLT: 0x220,
+    Instruction.JLE: 0x220,
     Instruction.ADD: 0x300,
     Instruction.SUB: 0x300,
     Instruction.MUL: 0x300,
@@ -118,6 +138,7 @@ def _enum_combinatorial(base: int, *enums: type[Enum]) -> list[int]:
 ops = [
     instruction_high[Instruction.NOP],
     instruction_high[Instruction.SWP],
+    *_enum_combinatorial(instruction_high[Instruction.SIGN], Source, Consume),
     *_enum_combinatorial(
         instruction_high[Instruction.PUSH] + StackOperation.push.value,
         Source,
@@ -128,11 +149,12 @@ ops = [
         Consume,
     ),
     *_enum_combinatorial(
-        instruction_high[Instruction.PEEK] + StackOperation.peek.value,
+        instruction_high[Instruction.PEEK] + MemoryOperation.peek.value,
+        Source,
         Consume,
     ),
     *_enum_combinatorial(
-        instruction_high[Instruction.POKE] + StackOperation.poke.value,
+        instruction_high[Instruction.POKE] + MemoryOperation.poke.value,
         Source,
         Consume,
     ),
