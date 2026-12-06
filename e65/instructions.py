@@ -1,4 +1,5 @@
 from enum import Enum, auto
+from itertools import product
 
 
 class Source(Enum):
@@ -6,47 +7,52 @@ class Source(Enum):
     immediate = 0x01
 
 
-class Condition(Enum):
+class Consume(Enum):
+    true = 0x000
+    false = 0x002
+
+
+class JumpDestination(Enum):
+    absolute = 0x000
+    relative = 0x004
+
+
+class SaveAddress(Enum):
+    false = 0x000
+    true = 0x008
+
+
+class StackOperation(Enum):
+    push = 0x004
+    pop = 0x008
+    peek = 0x010
+    poke = 0x020
+
+
+class ArithmeticOperation(Enum):
+    add = 0x000
+    sub = 0x004
+    mul = 0x008
+    div = 0x00C
+
+
+class LogicOperation(Enum):
+    _not = 0x000
+    _and = 0x004
+    _or = 0x008
+    _x0or = 0x00C
+
+
+class BitOperation(Enum):
+    shl = 0x000
+    shr = 0x001
+
+
+class ComparisonResult(Enum):
     eq = 0x00
     gt = 0x01
     lt = 0x02
     ne = 0x03
-
-
-class JumpDestination(Enum):
-    absolute = 0x00
-    relative = 0x02
-
-
-class SaveAddress(Enum):
-    false = 0x00
-    true = 0x04
-
-
-class StackOperation(Enum):
-    push = 0x00
-    pop = 0x02
-    peek = 0x04
-    poke = 0x06
-
-
-class ArithmeticOperation(Enum):
-    add = 0x00
-    sub = 0x02
-    mul = 0x04
-    div = 0x06
-
-
-class LogicOperation(Enum):
-    _not = 0x00
-    _and = 0x02
-    _or = 0x04
-    _xor = 0x06
-
-
-class BitOperation(Enum):
-    shl = 0x00
-    shr = 0x01
 
 
 # S0 = top of stack
@@ -55,6 +61,7 @@ class Instruction(Enum):
     NOP = 0
     PUSH = auto()  # Push a value on the stack
     POP = auto()  # Pop a value from the stack
+    SWP = auto()  # Swap S0 and S1
     PEEK = auto()  # Push a value on the stack
     POKE = auto()  # Pop a value from the stack
     JMP = auto()  # Jump to an address
@@ -80,7 +87,7 @@ instruction_high = {
     Instruction.PUSH: 0x00,
     Instruction.POP: 0x00,
     Instruction.PEEK: 0x10,
-    Instruction.PEEK: 0x10,
+    Instruction.POKE: 0x10,
     Instruction.JMP: 0x20,
     Instruction.GOSUB: 0x20,
     Instruction.CMP: 0x20,
@@ -96,9 +103,31 @@ instruction_high = {
     Instruction.SHR: 0x50,
 }
 
-# Python 3.15 - make readonly
+
+def _enum_combinatorial(high: int, *enums: type[Enum]) -> list[int]:
+    if not enums:
+        return [high]
+    return [high + sum(member.value for member in combo) for combo in product(*enums)]
+
+
+# Python 3.15 - make Readonly
 ops = [
-    Instruction.NOP.value,
-    Instruction.PUSH.value + Source.stack.value,
-    Instruction.PUSH.value + Source.immediate.value,
+    0x00,  # NOP
+    *_enum_combinatorial(
+        instruction_high[Instruction.PUSH] + StackOperation.push.value, Source, Consume
+    ),
+    instruction_high[Instruction.POP] + StackOperation.pop.value,
+    *_enum_combinatorial(
+        instruction_high[Instruction.PEEK] + StackOperation.peek.value, Source, Consume
+    ),
+    *_enum_combinatorial(
+        instruction_high[Instruction.POKE] + StackOperation.poke.value, Source, Consume
+    ),
+    *_enum_combinatorial(
+        instruction_high[Instruction.JMP], Source, JumpDestination, SaveAddress
+    ),
 ]
+
+# Check for no clashes
+print(ops)
+assert len(set(ops)) == len(ops)
