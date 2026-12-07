@@ -8,8 +8,10 @@
 
 ## Instruction -> Opcode
 
-- A `?` suffix means the opcode where Consume = False
-- A value following an instruction means use the two operand version
+- Mnemonics are case-insensitive.
+- A `?` suffix means the opcode where Consume = False.
+- A value following an instruction means use the two-operand (immediate) version.
+- Relative-jump opcodes exist in the instruction set (e.g. `JMP` relative forms, `CALLR`); there is no special assembler syntax for relative vs absolute beyond using the mnemonic/operand form that maps to that opcode. `JMPR` is accepted as the relative `JMP` mnemonic.
 
 ### Examples of opcodes
 
@@ -30,38 +32,44 @@
 - Any negative number is twos complement, and prefixed by `-`. Any positive number is optionally prefixed by `+`
 
 ### Label
-- Must start with a letter
-- Label may be used just by using the name
+- Must start with a letter.
+- Label may be used just by using the name.
 - Label may be modified at assembly time with ` <+|-|*> <number>` following the label - which adds or removes that many words from the position being referenced. Whitespace is optional. Multiple may be used. Precedence is left to right.
-- Forward references may be used
+- Forward references may be used. A label not defined anywhere is an error.
 
 #### Code
-- Label for jump defined as `<label>:` - case sensitive
-- Label always explicitly evaluates to the location in memory of the following instruction, regardless of how it is used
+- Label for jump defined as `<label>:` (case sensitive).
+- Label always explicitly evaluates to the location in memory of the following instruction, regardless of how it is used.
 
 #### Const
-- Label for const defined as `<label>: <number>`
-- Label always used explictly
+- Label for const defined as `<label>: <number>`.
+- Label always used explicitly.
 
 #### Memory
-- Label for memory location defined as `<label>: .data [address]`
-- Const label may be used where location is known beforehand
+- Label for memory location defined as `<label>: .data [address]`.
+- Const label may be used where location is known beforehand.
 
 ### Code segment
 
-Any code segment is assembled
+Any code segment is assembled.
 
 ### Data segment
 
 Any data segment is a series of numbers (in any valid number format) that is put directly in the output, separated by any whitespace.
 
-Comments are still valid.
+Comments are still valid. Data lines may contain label expressions (including label arithmetic).
 
 ### Assembler meta instructions
 
-`.code [address]` - Treat following as code, starting at memory location `address` if specified
-`.data [address]` - Treat following as data, starting at memory location `address` if specified
+`.code [address]` - Treat following as code, starting at memory location `address` if specified (absolute word origin).
+`.data [address]` - Treat following as data, starting at memory location `address` if specified (absolute word origin).
 `.include <file>` - Include the file at this point in the file. `/` is the only valid folder separator.
+
+Address/origin gaps are filled with `NOP` (0x000) in code regions and `0x000` in data regions.
+
+### Errors
+
+The assembler errors (with `file:line`) on: invalid instruction, invalid directive/`.` command, invalid instruction/parameter, undefined label, unexpected/invalid number, number out of range (`-2^11` to `2^12-1`), or assembler-time label arithmetic out of range.
 
 ## Output
 

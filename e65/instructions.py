@@ -75,8 +75,9 @@ class Instruction(Enum):
     PEEK = auto()
     POKE = auto()
     JMP = auto()
+    JMPR = auto()  # relative JMP (JumpDestination.relative)
     CALL = auto()
-    CALLR = auto()
+    CALLR = auto()  # relative CALL (SaveAddress.true + JumpDestination.relative)
     CMP = auto()
     JEQ = auto()
     JNE = auto()
@@ -107,6 +108,7 @@ instruction_high = {
     Instruction.PEEK: 0x100,
     Instruction.POKE: 0x100,
     Instruction.JMP: 0x200,
+    Instruction.JMPR: 0x200,
     Instruction.CALL: 0x200,
     Instruction.CALLR: 0x200,
     Instruction.CMP: 0x220,
